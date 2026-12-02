@@ -287,11 +287,12 @@
 
 
   <main class="portal-main">
+<nav aria-label="Portal navigation" style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px"><a href="index.html">Home</a><a href="courses/index.html">IEC Courses</a></nav>
     <section class="portal-heading">
       <span class="section-eyebrow">IEC TEACHER RESOURCES</span>
-      <h1>Curriculum & Lesson Library</h1>
+      <h1>OIC ESL Lesson Library</h1>
       <p>
-        Find your curriculum, school level, textbook and unit.
+        Choose your OIC year, textbook and week.
         Access structured IEC lesson plans, teaching activities,
         and open your existing teaching resources.
       </p>
@@ -300,27 +301,9 @@
     <section class="curriculum-overview" aria-label="Curriculum categories">
       <button class="curriculum-card" type="button" data-curriculum="Oxford">
         <span class="icon" aria-hidden="true">📚</span>
-        <strong>Oxford Curriculum</strong>
+        <strong>Oxford International Curriculum (OIC)</strong>
         <small>
-          Kindergarten and Years 1–9. Browse Oxford Discover lessons by year and week.
-        </small>
-      </button>
-
-      <button class="curriculum-card" type="button" data-curriculum="Cambridge">
-        <span class="icon" aria-hidden="true">🎓</span>
-        <strong>Cambridge English</strong>
-        <small>
-          Pre-A1 Starters, A1 Movers, A2 Flyers,
-          A2 Key and B1 Preliminary.
-        </small>
-      </button>
-
-      <button class="curriculum-card" type="button" data-curriculum="IELTS">
-        <span class="icon" aria-hidden="true">🌍</span>
-        <strong>IELTS Program</strong>
-        <small>
-          IELTS teaching resources and speaking,
-          listening, reading and writing activities.
+          Years 1–9. Browse Oxford Discover lessons by year and week.
         </small>
       </button>
     </section>
@@ -338,10 +321,7 @@
       <div class="filter-field">
         <label for="curriculum">Curriculum</label>
         <select id="curriculum">
-          <option value="all">All curricula</option>
-          <option value="Oxford">Oxford</option>
-          <option value="Cambridge">Cambridge</option>
-          <option value="IELTS">IELTS</option>
+          <option value="Oxford">OIC ESL</option>
         </select>
       </div>
 
@@ -371,7 +351,7 @@
       <div class="library-header">
         <div>
           <h2 id="lessons-heading">Browse Lessons</h2>
-          <p class="library-subtitle">Choose a program, year and week. Open the lesson plan directly.</p>
+          <p class="library-subtitle">Choose an OIC year and week. Open the lesson plan directly.</p>
         </div>
         <span class="result-count" id="result-count" aria-live="polite"></span>
       </div>
