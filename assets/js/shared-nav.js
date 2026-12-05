@@ -1,53 +1,162 @@
 (() => {
-  if (document.getElementById('iec-shared-nav')) return;
-  const host = document.createElement('div');
-  host.id = 'iec-shared-nav';
-  host.style.cssText = 'position:sticky;top:0;z-index:2147483000;display:block;';
-  const root = host.attachShadow({mode:'open'});
-  root.innerHTML = `
-  <style>
-    *{box-sizing:border-box}
-    .bar{background:#fff;border-bottom:1px solid #e2e8f0;box-shadow:0 2px 8px #1427470b;font:600 15px/1.4 Arial,Helvetica,sans-serif;color:#142747}
-    .inner{max-width:1200px;margin:auto;min-height:82px;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:22px}
-    a{text-decoration:none;color:#142747}
-    .brand{display:flex;align-items:center;gap:13px;flex-shrink:0}
-    .logo{width:53px;height:53px;background:#142747;border-radius:13px;display:grid;place-items:center;color:white;font-size:16px;font-weight:900}
-    .brandwords{display:flex;flex-direction:column;font-size:20px;line-height:1.05}
-    .brandwords small{font-size:9px;letter-spacing:2px;color:#65748a;margin-top:7px}
-    .links{display:flex;align-items:center;gap:29px}
-    .links a:hover,.links a:focus-visible{color:#812d45}
-    .cta{background:#812d45!important;color:white!important;padding:14px 20px;border-radius:10px;white-space:nowrap}
-    .cta:hover{background:#642136!important}
-    button{display:none;background:white;border:1px solid #d7dce4;border-radius:8px;padding:8px 12px;color:#142747;font-size:23px;cursor:pointer}
-    @media(max-width:900px){.inner{flex-wrap:wrap;min-height:70px}button{display:block}.links{display:none;width:100%;flex-direction:column;align-items:stretch;gap:0;padding:6px 0 12px}.links.open{display:flex}.links a{padding:11px 8px}.links .cta{text-align:center;margin-top:8px}}
-  </style>
-  <header class="bar">
-    <div class="inner">
-      <a class="brand" href="/index.html" aria-label="IEC Portal Home">
-        <span class="logo">IEC</span>
-        <span class="brandwords">IEC <strong>PORTAL</strong><small>TEACHER RESOURCES</small></span>
-      </a>
-      <button type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="iec-links">☰</button>
-      <nav class="links" id="iec-links" aria-label="Main navigation">
-        <a href="/index.html">Home</a>
-        <a href="/index.html#features">Resources</a>
-        <a href="/courses/">Courses</a>
-        <a href="/index.html#how-it-works">How It Works</a>
-        <a href="/index.html#about">About</a>
-        <a class="cta" href="/portal.html">Lesson Library →</a>
-      </nav>
-    </div>
-  </header>`;
-  const button = root.querySelector('button');
-  const nav = root.querySelector('nav');
-  button.addEventListener('click', () => {
-    const open = nav.classList.toggle('open');
-    button.setAttribute('aria-expanded', String(open));
+  "use strict";
+  if (document.getElementById("iec-shared-nav")) return;
+
+  // Remove legacy site headers to prevent duplicate navigation.
+  document.querySelectorAll("header.site-header, body > header").forEach(el => {
+    if (!el.closest("#iec-shared-nav")) el.style.setProperty("display", "none", "important");
   });
-  // Hide only an existing portal-style navigation header, never the lesson content.
-  // The homepage is excluded by the deployment workflow.
-  for (const oldHeader of document.querySelectorAll('header.site-header')) {
-    oldHeader.style.setProperty('display', 'none', 'important');
+  // Legacy plain-text links above the OIC library are replaced by this shared header.
+  document.querySelectorAll(".legacy-portal-links").forEach(el => el.remove());
+
+  // Derive the site root from this script's URL. Links work on GitHub Pages
+  // and in a locally extracted ZIP folder opened using file://.
+  const scriptUrl = document.currentScript ? document.currentScript.src : new URL("/assets/js/shared-nav.js", location.href).href;
+  const siteRoot = new URL("../../", scriptUrl);
+  const root = document.createElement("div");
+  root.id = "iec-shared-nav";
+  root.setAttribute("data-iec-navigation", "v5");
+  root.style.cssText = "position:sticky;top:0;z-index:2147483000;isolation:isolate;";
+  root.attachShadow({mode: "open"});
+  root.shadowRoot.innerHTML = `
+  <style>
+  :host{all:initial;display:block;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#142747}
+  *{box-sizing:border-box}
+  .header{background:#fff;border-bottom:1px solid #dce4ee;box-shadow:0 2px 12px rgba(20,39,71,.035)}
+  .headrow{max-width:1240px;margin:auto;padding:13px 24px;min-height:78px;display:flex;align-items:center;gap:20px;justify-content:space-between}
+  .brand{display:inline-flex;align-items:center;gap:12px;color:#142747;text-decoration:none;min-width:0}
+  .mark{width:49px;height:49px;display:grid;place-items:center;border-radius:13px;background:#812d45;color:white;font-size:17px;font-weight:900;letter-spacing:-.5px}
+  .brandname{font-size:15px;font-weight:850;letter-spacing:-.35px;line-height:1.18}
+  .brandname small{display:block;margin-top:5px;font-size:10px;letter-spacing:1.65px;color:#61718a;font-weight:750}
+  .headright{display:flex;align-items:center;gap:12px}
+  .quiet{font-size:13px;font-weight:750;color:#445774;text-decoration:none;border-radius:9px;padding:11px 13px}
+  .quiet:hover{background:#f4f6fa}
+  .menu{display:inline-flex;align-items:center;gap:12px;border:1px solid #dce4ee;border-radius:12px;background:#142747;color:white;padding:12px 17px;font-size:14px;font-weight:800;cursor:pointer;transition:background .18s,transform .18s}
+  .menu:hover{background:#812d45;transform:translateY(-1px)}
+  .hamb{width:18px;display:grid;gap:4px}
+  .hamb i{display:block;width:18px;height:2px;border-radius:4px;background:currentColor}
+  .veil{position:fixed;inset:0;background:rgba(9,23,44,.43);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,visibility .22s;z-index:2}
+  .drawer{position:fixed;right:0;top:0;height:100dvh;width:min(440px,100vw);background:#f7f9fc;box-shadow:-25px 0 65px rgba(13,29,51,.18);transform:translateX(105%);transition:transform .26s ease;z-index:3;display:flex;flex-direction:column;overflow:auto}
+  .is-open .veil{opacity:1;visibility:visible;pointer-events:auto}
+  .is-open .drawer{transform:translateX(0)}
+  .drawer-top{padding:24px 26px 20px;background:#142747;color:white}
+  .drawer-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .drawer-mark{display:inline-flex;align-items:center;gap:10px;font-weight:850;font-size:18px}
+  .drawer-mark b{background:#812d45;border-radius:9px;padding:9px 10px}
+  .close{border:1px solid rgba(255,255,255,.27);width:39px;height:39px;display:grid;place-items:center;background:rgba(255,255,255,.1);border-radius:10px;color:#fff;font-size:23px;line-height:1;cursor:pointer}
+  .subtitle{font-size:13px;color:#cbd6e6;margin:14px 0 0;line-height:1.6}
+  .drawer-body{padding:20px;flex:1}
+  .section-label{font-size:10px;letter-spacing:1.8px;color:#812d45;font-weight:900;margin:10px 12px}
+  .navlink,.group-btn{display:flex;align-items:center;gap:12px;padding:14px 13px;border-radius:11px;text-decoration:none;color:#142747;font-size:14px;font-weight:760;width:100%;text-align:left;border:0;background:transparent;cursor:pointer}
+  .navlink:hover,.group-btn:hover,.sub a:hover{background:#eaf0f7}
+  .navlink[aria-current=page]{background:#f6e7ed;color:#812d45}
+  .ico{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:white;border:1px solid #e0e6ee;font-size:17px;flex-shrink:0}
+  .arrow{margin-left:auto;font-size:16px;color:#60748d;transition:transform .16s}
+  .group-btn[aria-expanded=true] .arrow{transform:rotate(180deg)}
+  .sub{padding:1px 0 7px 56px;display:none}
+  .sub.open{display:block}
+  .sub a{display:block;padding:11px 12px;border-radius:8px;color:#425774;text-decoration:none;font-size:13px;font-weight:700}
+  .rule{height:1px;background:#e0e6ee;margin:15px 9px}
+  .drawer-footer{padding:16px 25px 24px;border-top:1px solid #e0e6ee;font-size:12px;color:#66768b;line-height:1.5}
+  .drawer-footer a{color:#812d45;font-weight:750;text-decoration:none}
+  button:focus-visible,a:focus-visible{outline:3px solid #c96583;outline-offset:3px}
+  @media(max-width:650px){.headrow{padding:11px 16px;min-height:69px}.mark{width:43px;height:43px}.brandname{font-size:13px}.brandname small{font-size:8px;letter-spacing:1.1px}.quiet{display:none}.menu{padding:11px 13px}.menu .menutext{display:none}.drawer-body{padding:16px}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+  </style>
+  <div id="shell">
+    <header class="header">
+      <div class="headrow">
+        <a class="brand" href="/index.html" aria-label="IEC Teacher Portal home">
+          <span class="mark">IEC</span>
+          <span class="brandname">IEC TEACHER PORTAL<small>INTERNATIONAL PROGRAMS</small></span>
+        </a>
+        <div class="headright">
+          <a class="quiet" href="/portal.html">OIC Lesson Library</a>
+          <button class="menu" id="open-menu" type="button" aria-label="Open site navigation" aria-haspopup="dialog" aria-expanded="false" aria-controls="drawer">
+            <span class="menutext">Explore Portal</span><span class="hamb" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <div class="veil" id="veil"></div>
+    <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="IEC Teacher Portal menu" aria-hidden="true" tabindex="-1">
+      <div class="drawer-top">
+        <div class="drawer-topline"><span class="drawer-mark"><b>IEC</b> Explore Portal</span><button class="close" id="close-menu" type="button" aria-label="Close menu">×</button></div>
+        <p class="subtitle">Everything IEC teachers need, all in one place.</p>
+      </div>
+      <div class="drawer-body">
+        <div class="section-label">YOUR WORKSPACE</div>
+        <a class="navlink" href="/index.html" data-route="home"><span class="ico">⌂</span>Portal home</a>
+        <a class="navlink" href="/portal.html" data-route="oic"><span class="ico">▤</span>OIC ESL lesson library</a>
+        <a class="navlink" href="/courses/index.html" data-route="courses"><span class="ico">◈</span>IEC professional courses</a>
+        <a class="navlink" href="/iec-english-pathway-v4.html" data-route="english"><span class="ico">A+</span>English proficiency pathway</a>
+        <div class="rule"></div>
+        <div class="section-label">DISCOVER & LEARN</div>
+        <button class="group-btn" type="button" data-group="training" aria-expanded="false" aria-controls="training-links"><span class="ico">✦</span>Teacher development<span class="arrow">⌄</span></button>
+        <div class="sub" id="training-links">
+          <a href="/index.html#development">External training providers</a>
+          <a href="/courses/index.html">IEC certification pathway</a>
+          <a href="/iec-english-pathway-v4.html">A2–C1 and DET development</a>
+        </div>
+        <button class="group-btn" type="button" data-group="resources" aria-expanded="false" aria-controls="resources-links"><span class="ico">▦</span>Teaching resources<span class="arrow">⌄</span></button>
+        <div class="sub" id="resources-links">
+          <a href="/index.html#open-resources">Free and open resources</a>
+          <a href="/index.html#games">Games and PowerPoint</a>
+          <a href="/portal.html">OIC lesson plans</a>
+        </div>
+      </div>
+      <div class="drawer-footer">IEC Teacher Portal · Professional learning and classroom practice<br><a href="/index.html">Return to homepage</a></div>
+    </div>
+  </div>`;
+  const shadow = root.shadowRoot;
+  // Convert site-root paths to links rooted beside index.html.
+  shadow.querySelectorAll('a[href^="/"]').forEach(link => {
+    link.href = new URL(link.getAttribute("href").slice(1), siteRoot).href;
+  });
+  const shell = shadow.getElementById("shell");
+  const openBtn = shadow.getElementById("open-menu");
+  const closeBtn = shadow.getElementById("close-menu");
+  const drawer = shadow.getElementById("drawer");
+  const veil = shadow.getElementById("veil");
+  let previousFocus = null;
+  const isOpen = () => shell.classList.contains("is-open");
+
+  function toggleMenu(open) {
+    if (open === isOpen()) return;
+    shell.classList.toggle("is-open", open);
+    openBtn.setAttribute("aria-expanded", String(open));
+    drawer.setAttribute("aria-hidden", String(!open));
+    if (open) {
+      previousFocus = document.activeElement;
+      closeBtn.focus();
+    } else if (previousFocus && typeof previousFocus.focus === "function") {
+      previousFocus.focus();
+    }
   }
-  document.body.prepend(host);
+  openBtn.addEventListener("click", () => toggleMenu(true));
+  closeBtn.addEventListener("click", () => toggleMenu(false));
+  veil.addEventListener("click", () => toggleMenu(false));
+  shadow.addEventListener("keydown", e => {
+    if (!isOpen()) return;
+    if (e.key === "Escape") { e.preventDefault(); toggleMenu(false); return; }
+    if (e.key !== "Tab") return;
+    const focusable = [...drawer.querySelectorAll("button,a[href]")].filter(x => x.getClientRects().length);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && shadow.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && shadow.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  shadow.querySelectorAll("[data-group]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("aria-expanded") !== "true";
+      btn.setAttribute("aria-expanded", String(next));
+      shadow.getElementById(btn.getAttribute("aria-controls")).classList.toggle("open", next);
+    });
+  });
+  shadow.querySelectorAll(".drawer a").forEach(a => a.addEventListener("click", () => toggleMenu(false)));
+  const path = location.pathname.replace(/\/$/, "/index.html");
+  const route = path.includes("/portal.html") ? "oic" : path.includes("/courses/") ? "courses" : path.includes("english-pathway") ? "english" : "home";
+  const active = shadow.querySelector(`[data-route="${route}"]`);
+  if (active) active.setAttribute("aria-current", "page");
+  document.body.prepend(root);
 })();
