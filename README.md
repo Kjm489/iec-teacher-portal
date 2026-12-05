@@ -66,9 +66,11 @@ References to external educational organisations, curricula, and publishers do n
 
 Original materials and software remain subject to their applicable intellectual property rights and licensing terms.
 
-## Licence
+## Licensing
 
-See [LICENSE](LICENSE) and [DISCLAIMER.md](DISCLAIMER.md).
+- Software: [MIT License](LICENSE)
+- Educational content and branding: [All Rights Reserved](CONTENT-LICENSE.md)
+- Legal information: [Disclaimer](DISCLAIMER.md)
 
 Copyright © 2026 Dr. Kevin J. Moore.
 
