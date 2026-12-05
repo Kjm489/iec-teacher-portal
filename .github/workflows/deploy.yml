@@ -32,7 +32,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Add shared navigation to published lesson pages
+      - name: Add shared navigation to published lesson and course pages
         shell: bash
         run: |
           node <<'NODE'
@@ -42,7 +42,7 @@ jobs:
             for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
               const file = path.join(dir, entry.name);
               if (entry.isDirectory()) {
-                if (['.git','.github','node_modules','courses'].includes(entry.name)) continue;
+                if (['.git','.github','node_modules'].includes(entry.name)) continue;
                 walk(file);
               } else if (entry.name.toLowerCase().endsWith('.html')) {
                 const relative = path.relative('.', file).replace(/\\/g,'/');
@@ -71,8 +71,13 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: "."
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+
 
