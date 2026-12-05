@@ -25,4 +25,16 @@ regulated qualifications.
 External accreditation will only be advertised following
 formal approval.
 
+
+## Intellectual Property and Licensing
+
+The original software is licensed under the [MIT License](LICENSE).
+
+Original educational content, professional development courses, assessments, certification frameworks, logos and branding are subject to the [Educational Content Licence](CONTENT-LICENSE.md).
+
+Third-party materials remain subject to their respective licensing terms.
+
+Nothing in this disclaimer revokes permissions previously and validly granted under existing licences.
+
+
 Copyright © 2026 Dr. Kevin J. Moore.
