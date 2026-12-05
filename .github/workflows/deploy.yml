@@ -1,10 +1,10 @@
+
 name: Deploy IEC Teacher Portal
 
 on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
@@ -12,72 +12,125 @@ permissions:
 
 concurrency:
   group: github-pages
-  cancel-in-progress: False
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy IEC Teacher Portal
+  build:
+    name: Build IEC Teacher Portal
     runs-on: ubuntu-latest
 
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: write
+
+    outputs:
+      artifact_name: ${{ steps.artifact.outputs.name }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Add Shared Navigation
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, {
+              withFileTypes: true
+            })) {
+              const file = path.join(dir, entry.name);
+
+              if (entry.isDirectory()) {
+                if ([
+                  '.git',
+                  '.github',
+                  'node_modules'
+                ].includes(entry.name)) continue;
+
+                walk(file);
+              } else if (
+                entry.name.toLowerCase().endsWith('.html')
+              ) {
+                const relative = path.relative('.', file)
+                  .replace(/\\/g, '/');
+
+                if (relative === 'index.html') continue;
+
+                let html = fs.readFileSync(file, 'utf8');
+
+                if (html.includes('data-iec-shared-nav')) {
+                  continue;
+                }
+
+                const tag = '<script data-iec-shared-nav src="/assets/js/shared-nav.js" defer></script>';
+
+                if (/<\/body\s*>/i.test(html)) {
+                  html = html.replace(
+                    /<\/body\s*>/i,
+                    tag + '\n</body>'
+                  );
+                } else {
+                  html += '\n' + tag;
+                }
+
+                fs.writeFileSync(file, html);
+              }
+            }
+          }
+
+          walk('.');
+          NODE
+
+      - name: Generate Unique Artifact Name
+        id: artifact
+        shell: bash
+        run: |
+          echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Website Files
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+          name: ${{ steps.artifact.outputs.name }}
+          retention-days: 7
+
+  deploy:
+    name: Deploy IEC Teacher Portal
+    needs: build
+    runs-on: ubuntu-latest
 
     permissions:
       contents: read
       pages: write
       id-token: write
 
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
-      - name: Add shared navigation to published lesson and course pages
+    steps:
+      - name: Verify Artifact Name
+        env:
+          ARTIFACT_NAME: ${{ needs.build.outputs.artifact_name }}
         shell: bash
         run: |
-          node <<'NODE'
-          const fs = require('fs');
-          const path = require('path');
-          function walk(dir) {
-            for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
-              const file = path.join(dir, entry.name);
-              if (entry.isDirectory()) {
-                if (['.git','.github','node_modules'].includes(entry.name)) continue;
-                walk(file);
-              } else if (entry.name.toLowerCase().endsWith('.html')) {
-                const relative = path.relative('.', file).replace(/\\/g,'/');
-                if (relative === 'index.html') continue; // Homepage already has its own header
-                let html = fs.readFileSync(file,'utf8');
-                if (html.includes('data-iec-shared-nav')) continue;
-                const tag = '<script data-iec-shared-nav src="/assets/js/shared-nav.js" defer></script>';
-                if (/<\/body\s*>/i.test(html)) {
-                  html = html.replace(/<\/body\s*>/i, tag + '\n</body>');
-                } else {
-                  html += '\n' + tag;
-                }
-                fs.writeFileSync(file,html);
-              }
-            }
-          }
-          walk('.');
-          NODE
-
-      - name: Configure and Enable GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - name: Upload Website Files
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: "."
-          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          if [ -z "$ARTIFACT_NAME" ]; then
+            echo "::error::Missing Pages artifact name"
+            exit 1
+          fi
+          echo "Deploying artifact: $ARTIFACT_NAME"
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-
-
-
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
+          timeout: 600000
