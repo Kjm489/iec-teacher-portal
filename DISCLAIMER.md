@@ -1,23 +1,28 @@
-# Independent Educational Initiative Disclaimer
 
-**iecteach.com** is an independently developed educational resource initiative created and maintained by Dr. Kevin Moore.
+# Disclaimer
 
-All original lesson plans, PowerPoint presentations, classroom activities, teaching guides, and supplementary instructional resources are developed by Dr. Kevin Moore.
+IEC Teacher Portal (https://iecteach.com) operates as
+International Educators Centre (IEC), an independently
+owned and developed educational platform founded by
+Dr. Kevin J. Moore.
 
-The platform is intended to support curriculum development, teacher collaboration, professional development, and instructional improvement.
+The platform is not affiliated with, operated by, or
+endorsed by International Education City, Quang Ngai,
+Vietnam.
 
-**Institutional Independence**
+References to external curricula, publishers, universities,
+and educational organisations do not imply affiliation,
+partnership, accreditation, or endorsement.
 
-iecteach.com is not currently an officially adopted or authorized IEC institutional platform. Any formal institutional adoption or classroom implementation is subject to appropriate management review and approval.
+Original materials remain subject to applicable intellectual
+property rights and licensing terms. Third-party materials
+remain the property of their respective rights holders.
 
-**Intellectual Property**
+Professional development certificates do not confer QTS,
+government teaching licences, academic degrees, or
+regulated qualifications.
 
-Original materials are developed by Dr. Kevin Moore. References to third-party curricula, textbooks, and educational frameworks are for educational alignment and do not imply endorsement or affiliation with their respective publishers.
+External accreditation will only be advertised following
+formal approval.
 
-Ownership and usage rights remain subject to applicable intellectual property laws, contractual obligations, and any relevant third-party rights.
-
-**Confidentiality**
-
-The platform is intended to contain independently developed educational resources and publicly shareable materials, not confidential school records, private student information, or restricted institutional documents.
-
-© 2026 iecteach.com. All rights reserved.
+Copyright © 2026 Dr. Kevin J. Moore.
