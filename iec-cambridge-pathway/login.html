@@ -1,3 +1,59 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teacher Access | IEC Cambridge Induction</title><link rel="stylesheet" href="style.css"><script src="auth.js" defer></script></head>
-<body class="login-page"><main class="login-main"><section class="login-card"><div class="login-brand"><span>IEC</span><strong>International Educators Centre</strong></div><h1>Cambridge After-School Teacher Induction</h1><p>Restricted access · Authorised teachers only</p><form id="login-form"><label for="password">Teacher access password</label><div class="password-row"><input id="password" type="password" required autocomplete="current-password"><button id="toggle-password" type="button" aria-pressed="false">Show</button></div><p id="login-error" role="alert"></p><button class="unlock" type="submit">Unlock Teacher Orientation</button></form><p class="muted">Contact your programme coordinator if you require access.</p><a href="../index.html">Return to teacher portal</a></section></main><footer>© 2026 International Educators Centre</footer><script data-iec-shared-nav src="../assets/js/shared-nav.js" defer></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teacher Access | IEC Cambridge Induction</title>
+<link rel="stylesheet" href="style.css?v=2">
+<script src="auth.js" defer></script>
+<style>
+body.login-page{min-height:100vh;background:#f1f4fa;display:flex;flex-direction:column}
+.login-page .login-main{width:100%;max-width:520px;margin:auto;padding:40px 18px 20px}
+.login-page .login-card{padding:0;margin:0;overflow:hidden;border:1px solid #dce3ed;border-radius:20px;box-shadow:0 16px 48px #14274718;background:white}
+.login-page .login-brand{display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 20px;background:#142747;color:white;text-align:center;border-bottom:5px solid #812d45}
+.login-page .login-brand span{display:grid;place-items:center;width:54px;height:54px;background:#812d45;border-radius:13px;font-size:20px;font-weight:800;color:white}
+.login-page .login-brand strong{font-size:15px;letter-spacing:.3px}
+.login-page .login-content{padding:28px 30px;text-align:center}
+.login-page .lock-icon{display:block;margin:0 auto 14px;color:#812d45}
+.login-page h1{font-size:clamp(22px,5vw,28px);line-height:1.25;margin:0 0 10px}
+.login-page .login-subtitle{font-size:14px;color:#52627a;margin:0 0 25px}
+.login-page form{text-align:left}
+.login-page label{font-size:14px;font-weight:700;margin:0 0 8px}
+.login-page .password-row{display:flex;align-items:stretch;gap:8px;width:100%}
+.login-page .password-row input{flex:1;width:0;min-width:0;min-height:48px;font:inherit;padding:12px;border:1px solid #aab6c7;border-radius:9px;background:#f9fafc;color:#142747}
+.login-page #toggle-password{flex:0 0 72px;background:#edf1f7;color:#142747;border:1px solid #dce3ed;border-radius:9px;font-size:14px;font-weight:700;padding:10px}
+.login-page #login-error{font-size:13px;color:#a51d32;margin:8px 0;min-height:0}
+.login-page #login-error:empty{display:none}
+.login-page .unlock{display:block;width:100%;margin:16px 0 0;padding:14px 10px;border-radius:9px;background:#142747;color:white;font-size:15px;font-weight:750}
+.login-page .unlock:hover{background:#812d45}
+.login-page .muted{font-size:13px;color:#52627a;margin:22px 0 14px}
+.login-page .return-link{font-size:14px;color:#812d45;font-weight:650;text-decoration:none}
+.login-page .return-link:hover{text-decoration:underline}
+.login-page footer{font-size:12px;color:#65748a;padding:18px 15px 28px;text-align:center}
+.login-page :is(button,a,input):focus-visible{outline:3px solid #c96583;outline-offset:3px}
+@media(max-width:480px){.login-page .login-main{padding-top:24px}.login-page .login-content{padding:24px 20px}}
+</style>
+</head>
+<body class="login-page">
+<main class="login-main">
+<section class="login-card" aria-labelledby="login-title">
+<div class="login-brand"><span>IEC</span><strong>International Educators Centre</strong></div>
+<div class="login-content">
+<svg class="lock-icon" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v2"/></svg>
+<h1 id="login-title">Cambridge After-School<br>Teacher Induction</h1>
+<p class="login-subtitle">Restricted access · Authorised teachers only</p>
+<form id="login-form">
+<label for="password">Teacher access password</label>
+<div class="password-row"><input id="password" type="password" required autocomplete="current-password" placeholder="Enter your password"><button id="toggle-password" type="button" aria-pressed="false">Show</button></div>
+<p id="login-error" role="alert"></p>
+<button class="unlock" type="submit">Unlock Teacher Orientation</button>
+</form>
+<p class="muted">Contact your programme coordinator if you require access.</p>
+<a class="return-link" href="../index.html">← Return to teacher portal</a>
+</div>
+</section>
+</main>
+<footer>© 2026 International Educators Centre</footer>
+<script data-iec-shared-nav src="../assets/js/shared-nav.js" defer></script>
+</body>
+</html>
