@@ -364,7 +364,6 @@
   }
 
   @media(max-width:650px) {
-
     .headrow {
       padding:11px 16px;
       min-height:69px;
@@ -405,7 +404,6 @@
     .drawer-body {
       padding:16px;
     }
-
   }
 
   @media(prefers-reduced-motion:reduce) {
@@ -529,6 +527,13 @@
           English proficiency pathway
         </a>
 
+        <a class="navlink"
+           href="/iec-cambridge-pathway/index.html"
+           data-route="cambridge">
+          <span class="ico">▣</span>
+          Cambridge After-School Orientation
+        </a>
+
         <div class="rule"></div>
 
         <div class="section-label">
@@ -644,11 +649,9 @@
   const isOpen = () => shell.classList.contains("is-open");
 
   function toggleMenu(open) {
-
     if (open === isOpen()) return;
 
     if (open) {
-
       previousFocus = shadow.activeElement
         || document.activeElement;
 
@@ -666,7 +669,6 @@
       closeBtn.focus();
 
     } else {
-
       shell.classList.remove("is-open");
 
       openBtn.setAttribute("aria-expanded", "false");
@@ -684,9 +686,7 @@
 
       drawer.inert = true;
       drawer.setAttribute("aria-hidden", "true");
-
     }
-
   }
 
   openBtn.addEventListener("click", () => toggleMenu(true));
@@ -697,7 +697,6 @@
 
   // Keyboard navigation and focus management.
   shadow.addEventListener("keydown", e => {
-
     if (!isOpen()) return;
 
     if (e.key === "Escape") {
@@ -718,24 +717,18 @@
     const last = focusable[focusable.length - 1];
 
     if (e.shiftKey && shadow.activeElement === first) {
-
       e.preventDefault();
       last.focus();
 
     } else if (!e.shiftKey && shadow.activeElement === last) {
-
       e.preventDefault();
       first.focus();
-
     }
-
   });
 
   // Expand and collapse navigation groups.
   shadow.querySelectorAll("[data-group]").forEach(btn => {
-
     btn.addEventListener("click", () => {
-
       const next = btn.getAttribute("aria-expanded") !== "true";
 
       btn.setAttribute("aria-expanded", String(next));
@@ -747,16 +740,12 @@
       if (target) {
         target.classList.toggle("open", next);
       }
-
     });
-
   });
 
   // Close the drawer after selecting a destination.
   shadow.querySelectorAll(".drawer a").forEach(link => {
-
     link.addEventListener("click", () => toggleMenu(false));
-
   });
 
   // Highlight the current navigation section.
@@ -768,7 +757,9 @@
       ? "courses"
       : path.includes("english-pathway")
         ? "english"
-        : "home";
+        : path.includes("/iec-cambridge-pathway/")
+          ? "cambridge"
+          : "home";
 
   const active = shadow.querySelector(
     `[data-route="${route}"]`
