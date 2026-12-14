@@ -161,7 +161,8 @@ let identity;
 let recording;
 let stream;
 let recorder;
-let chunks = [];
+let recordingUrl = null;
+let recordingPending = false;
 
 // =====================================================
 // MODULE 2 — SPEAKING
@@ -253,11 +254,8 @@ $('start').onclick = () => {
 
 function open(i) {
 
-    if (
-        recorder &&
-        recorder.state === 'recording'
-    ) {
-        alert('Stop the recording first.');
+    if (recordingPending) {
+        alert('Stop the recording and wait for audio processing.');
         return;
     }
 
@@ -443,114 +441,342 @@ function open(i) {
             );
         });
 
-        const consent = el('input');
 
+        const panel = el('div');
+        panel.className = 'recording-panel';
+
+        panel.append(el('h3', 'Interview recording'));
+
+        const consent = el('input');
         consent.type = 'checkbox';
+        consent.id = 'speaking-consent';
+        consent.checked = Boolean(recording);
 
         const l = el('label');
+        l.className = 'recording-consent';
+        l.htmlFor = consent.id;
 
         l.append(
             consent,
             document.createTextNode(
-                ' Candidate consents to local recording'
+                'Candidate consents to local recording'
             )
         );
 
-        m.append(l);
+        panel.append(l);
+
+        const controls = el('div');
+        controls.className = 'recording-controls';
+        panel.append(controls);
+
+        const status = el(
+            'p',
+            'Select the consent checkbox to enable recording.'
+        );
+
+        status.className = 'recording-status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+
+        panel.append(status);
+
+        const preview = el('div');
+        preview.className = 'recording-preview';
+        panel.append(preview);
+
+        let busy = false;
+
+        const supported = Boolean(
+            window.isSecureContext &&
+            navigator.mediaDevices?.getUserMedia &&
+            window.MediaRecorder
+        );
+
+        function setStatus(message, state = 'idle') {
+            status.textContent = message;
+            status.dataset.state = state;
+        }
+
+        function refreshControls() {
+            const active = recorder?.state === 'recording';
+
+            start.disabled =
+                !supported ||
+                !consent.checked ||
+                busy ||
+                active ||
+                done[1];
+
+            stop.disabled = !active || busy;
+
+            consent.disabled = busy || active;
+
+            start.textContent = recording
+                ? 'Record again'
+                : 'Start microphone recording';
+        }
+
+        function showRecording() {
+            preview.replaceChildren();
+
+            if (!recording || !recording.size) {
+                return;
+            }
+
+            if (recordingUrl) {
+                URL.revokeObjectURL(recordingUrl);
+            }
+
+            recordingUrl = URL.createObjectURL(recording);
+
+            const audio = el('audio');
+            audio.controls = true;
+            audio.preload = 'metadata';
+            audio.src = recordingUrl;
+
+            const download = el('a', 'Download audio recording');
+
+            download.className = 'recording-download';
+            download.href = recordingUrl;
+
+            const extension =
+                recording.type.includes('ogg') ? 'ogg' :
+                recording.type.includes('mp4') ? 'm4a' :
+                'webm';
+
+            download.download =
+                `speaking-${Date.now()}.${extension}`;
+
+            preview.append(
+                el('h4', 'Recording preview'),
+                audio,
+                download
+            );
+
+            setStatus(
+                'Recording completed. Listen to or download the audio.',
+                'success'
+            );
+        }
 
         const start = button(
-
             'Start microphone recording',
-
             async () => {
-
-                if (!consent.checked) {
-                    return alert('Consent required.');
+                if (!consent.checked || busy || done[1]) {
+                    return;
                 }
 
-                try {
+                if (
+                    recording &&
+                    !confirm('Replace the existing recording?')
+                ) {
+                    return;
+                }
 
-                    stream =
+                busy = true;
+                refreshControls();
+
+                setStatus('Requesting microphone permission...');
+
+                let localStream;
+
+                try {
+                    localStream =
                         await navigator.mediaDevices.getUserMedia({
                             audio: true
                         });
 
-                    if (current !== 1 || done[1]) {
-
-                        stream.getTracks().forEach(
+                    if (
+                        current !== 1 ||
+                        done[1] ||
+                        !panel.isConnected
+                    ) {
+                        localStream.getTracks().forEach(
                             t => t.stop()
                         );
-
                         return;
                     }
 
-                    chunks = [];
+                    const formats = [
+                        'audio/webm;codecs=opus',
+                        'audio/ogg;codecs=opus',
+                        'audio/mp4',
+                        'audio/webm',
+                        'audio/ogg'
+                    ];
 
-                    recorder =
-                        new MediaRecorder(stream);
+                    const mimeType = formats.find(
+                        type => MediaRecorder.isTypeSupported(type)
+                    );
 
-                    recorder.ondataavailable = e => {
-                        chunks.push(e.data);
-                    };
+                    const localRecorder = mimeType
+                        ? new MediaRecorder(localStream, { mimeType })
+                        : new MediaRecorder(localStream);
 
-                    recorder.onstop = () => {
+                    const localChunks = [];
 
-                        recording = new Blob(
-                            chunks,
-                            {
-                                type: recorder.mimeType
-                            }
-                        );
+                    recorder = localRecorder;
+                    stream = localStream;
 
-                        stream.getTracks().forEach(
-                            t => t.stop()
-                        );
-
-                        if (current === 1 && done[1]) {
-                            open(1);
+                    localRecorder.ondataavailable = event => {
+                        if (event.data.size > 0) {
+                            localChunks.push(event.data);
                         }
                     };
 
-                    recorder.start();
+                    localRecorder.onstop = () => {
+                        localStream.getTracks().forEach(
+                            track => track.stop()
+                        );
 
-                    start.disabled = true;
+                        const result = new Blob(localChunks, {
+                            type: localRecorder.mimeType ||
+                                localChunks[0]?.type ||
+                                'audio/webm'
+                        });
 
-                    stop.disabled = false;
+                        if (result.size > 0) {
+                            recording = result;
+                        }
 
-                } catch (e) {
+                        recorder = null;
+                        stream = null;
+                        recordingPending = false;
+                        busy = false;
 
-                    stream?.getTracks().forEach(
-                        t => t.stop()
+                        if (current === 1 && done[1]) {
+                            open(1);
+                        } else if (
+                            current === 1 &&
+                            panel.isConnected
+                        ) {
+                            if (result.size > 0) {
+                                showRecording();
+                            } else {
+                                setStatus(
+                                    'No audio was captured. Please try again.',
+                                    'error'
+                                );
+                            }
+
+                            refreshControls();
+                        }
+                    };
+
+                    localRecorder.onerror = () => {
+                        setStatus(
+                            'Recording failed. Check your microphone.',
+                            'error'
+                        );
+
+                        if (localRecorder.state !== 'inactive') {
+                            localRecorder.stop();
+                        } else {
+                            localStream.getTracks().forEach(
+                                t => t.stop()
+                            );
+                            recordingPending = false;
+                            recorder = null;
+                            stream = null;
+                            busy = false;
+                            refreshControls();
+                        }
+                    };
+
+                    localRecorder.start(1000);
+                    recordingPending = true;
+
+                    preview.replaceChildren();
+
+                    setStatus(
+                        'Recording in progress — microphone active.',
+                        'recording'
                     );
 
-                    alert(
-                        'Microphone unavailable; use live assessor marking.'
+                } catch (error) {
+                    localStream?.getTracks().forEach(
+                        track => track.stop()
                     );
+
+                    recorder = null;
+                    stream = null;
+                    recordingPending = false;
+
+                    const messages = {
+                        NotAllowedError:
+                            'Microphone permission denied. Allow microphone access in your browser and macOS settings.',
+                        NotFoundError:
+                            'No microphone was detected.',
+                        NotReadableError:
+                            'Microphone unavailable or in use by another application.',
+                        SecurityError:
+                            'Microphone access is blocked by browser security settings.'
+                    };
+
+                    setStatus(
+                        messages[error.name] ||
+                        'Microphone error: ' + error.message,
+                        'error'
+                    );
+
+                } finally {
+                    busy = false;
+                    refreshControls();
                 }
             },
-
-            m
+            controls
         );
 
         const stop = button(
-
             'Stop recording',
-
             () => {
-
-                if (
-                    recorder?.state === 'recording'
-                ) {
+                if (recorder?.state === 'recording') {
+                    busy = true;
+                    setStatus('Finalizing audio recording...');
                     recorder.stop();
+                    refreshControls();
                 }
-
-                stop.disabled = true;
             },
-
-            m
+            controls
         );
 
-        stop.disabled = true;
+        consent.onchange = () => {
+            if (!consent.checked) {
+                recording = null;
+
+                if (recordingUrl) {
+                    URL.revokeObjectURL(recordingUrl);
+                    recordingUrl = null;
+                }
+
+                preview.replaceChildren();
+
+                setStatus(
+                    'Recording consent withdrawn. Local recording removed.'
+                );
+            } else {
+                setStatus(
+                    'Ready. Click Start microphone recording.'
+                );
+            }
+
+            refreshControls();
+        };
+
+        if (!supported) {
+            setStatus(
+                'Audio recording is unavailable in this browser. Live assessor marking remains available.',
+                'error'
+            );
+        }
+
+        m.append(panel);
+
+        if (recording) {
+            showRecording();
+        }
+
+        refreshControls();
 
     // =================================================
     // WRITING MODULE
@@ -632,14 +858,17 @@ function finish(i) {
 
     speechSynthesis.cancel();
 
-    if (
-        i === 1 &&
-        recorder?.state === 'recording'
-    ) {
-        recorder.stop();
-    }
-
     done[i] = true;
+
+    if (i === 1 && recordingPending) {
+        $('status').textContent = 'Finalizing speaking recording...';
+
+        if (recorder?.state === 'recording') {
+            recorder.stop();
+        }
+
+        return;
+    }
 
     if (i === 0 || i === 2) {
 
@@ -714,10 +943,29 @@ function mark(i) {
 
         a.controls = true;
 
-        a.src =
-            URL.createObjectURL(recording);
+        if (!recordingUrl) {
+            recordingUrl = URL.createObjectURL(recording);
+        }
 
-        m.append(a);
+        a.src = recordingUrl;
+        a.preload = 'metadata';
+
+        const download = el('a', 'Download speaking recording');
+        download.className = 'recording-download';
+        download.href = recordingUrl;
+
+        const extension =
+            recording.type.includes('ogg') ? 'ogg' :
+            recording.type.includes('mp4') ? 'm4a' :
+            'webm';
+
+        download.download = `speaking-${Date.now()}.${extension}`;
+
+        m.append(
+            el('h3', 'Candidate speaking recording'),
+            a,
+            download
+        );
     }
 
     // Display candidate writing responses
