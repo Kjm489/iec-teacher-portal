@@ -136,47 +136,29 @@ const reading = [
 // EXAMINATION CONFIGURATION
 // =====================================================
 
-const names = [
-    'Listening',
-    'Speaking',
-    'Reading',
-    'Writing'
-];
+const names = ['Listening', 'Reading', 'Writing'];
 
-const mins = [30, 15, 35, 40];
+const mins = [30, 35, 40];
 
-const scores = [null, null, null, null];
+const scores = [null, null, null];
 
-const done = [false, false, false, false];
+const done = [false, false, false];
 
-const answers = [{}, {}, {}, {}];
+const answers = [{}, {}, {}];
 
-const deadlines = [0, 0, 0, 0];
+const deadlines = [0, 0, 0];
 
 const plays = [0, 0, 0, 0, 0];
 
 let current = 0;
 let timer;
 let identity;
-let recording;
-let stream;
-let recorder;
-let recordingUrl = null;
-let recordingPending = false;
 
 // =====================================================
 // MODULE 2 — SPEAKING
 // =====================================================
 
-const prompts = [
-    'Introduce yourself, describe your department, responsibilities and use of English.',
 
-    'Describe a typical working day, a workplace problem and how you solved it.',
-
-    'Role-play with the assessor: welcome an international visitor whose host is unavailable, clarify their needs and offer a solution.',
-
-    'Discuss the importance of English at work, communication challenges and whether technology can replace language learning.'
-];
 
 // =====================================================
 // MODULE 4 — WRITING
@@ -216,7 +198,7 @@ function update() {
         b.classList.toggle('active', i === current);
 
         b.disabled =
-            gradingInProgress ||
+            
             (i > 0 && scores[i - 1] === null);
     });
 
@@ -256,15 +238,9 @@ $('start').onclick = () => {
 
 function open(i) {
 
-    if (gradingInProgress) {
-        return;
-    }
 
 
-    if (recordingPending) {
-        alert('Stop the recording and wait for audio processing.');
-        return;
-    }
+
 
     clearInterval(timer);
 
@@ -291,7 +267,7 @@ function open(i) {
             el('p', 'Module submitted.')
         );
 
-        if (i === 1 || i === 3) {
+        if (i === 2) {
             mark(i);
         }
 
@@ -328,7 +304,7 @@ function open(i) {
     // LISTENING AND READING MODULES
     // =================================================
 
-    if (i === 0 || i === 2) {
+    if (i === 0 || i === 1) {
 
         (i === 0 ? listening : reading).forEach(
             ([title, passage, qs], p) => {
@@ -341,7 +317,7 @@ function open(i) {
 
                 // Reading passage
 
-                if (i === 2) {
+                if (i === 1) {
 
                     f.append(
                         el('p', passage)
@@ -432,363 +408,6 @@ function open(i) {
     // SPEAKING MODULE
     // =================================================
 
-    } else if (i === 1) {
-
-        m.append(
-            el(
-                'p',
-                'Record your spoken responses to all four prompts. Recording requires consent and is necessary for automated speaking evaluation.'
-            )
-        );
-
-        prompts.forEach((p, j) => {
-
-            m.append(
-                el('p', `${j + 1}. ${p}`)
-            );
-        });
-
-
-        const panel = el('div');
-        panel.className = 'recording-panel';
-
-        panel.append(el('h3', 'Interview recording'));
-
-        const consent = el('input');
-        consent.type = 'checkbox';
-        consent.id = 'speaking-consent';
-        consent.checked = Boolean(recording);
-
-        const l = el('label');
-        l.className = 'recording-consent';
-        l.htmlFor = consent.id;
-
-        l.append(
-            consent,
-            document.createTextNode(
-                'Candidate consents to local recording'
-            )
-        );
-
-        panel.append(l);
-
-        const controls = el('div');
-        controls.className = 'recording-controls';
-        panel.append(controls);
-
-        const status = el(
-            'p',
-            'Select the consent checkbox to enable recording.'
-        );
-
-        status.className = 'recording-status';
-        status.setAttribute('role', 'status');
-        status.setAttribute('aria-live', 'polite');
-
-        panel.append(status);
-
-        const preview = el('div');
-        preview.className = 'recording-preview';
-        panel.append(preview);
-
-        let busy = false;
-
-        const supported = Boolean(
-            window.isSecureContext &&
-            navigator.mediaDevices?.getUserMedia &&
-            window.MediaRecorder
-        );
-
-        function setStatus(message, state = 'idle') {
-            status.textContent = message;
-            status.dataset.state = state;
-        }
-
-        function refreshControls() {
-            const active = recorder?.state === 'recording';
-
-            start.disabled =
-                !supported ||
-                !consent.checked ||
-                busy ||
-                active ||
-                done[1];
-
-            stop.disabled = !active || busy;
-
-            consent.disabled = busy || active;
-
-            start.textContent = recording
-                ? 'Record again'
-                : 'Start microphone recording';
-        }
-
-        function showRecording() {
-            preview.replaceChildren();
-
-            if (!recording || !recording.size) {
-                return;
-            }
-
-            if (recordingUrl) {
-                URL.revokeObjectURL(recordingUrl);
-            }
-
-            recordingUrl = URL.createObjectURL(recording);
-
-            const audio = el('audio');
-            audio.controls = true;
-            audio.preload = 'metadata';
-            audio.src = recordingUrl;
-
-            const download = el('a', 'Download audio recording');
-
-            download.className = 'recording-download';
-            download.href = recordingUrl;
-
-            const extension =
-                recording.type.includes('ogg') ? 'ogg' :
-                recording.type.includes('mp4') ? 'm4a' :
-                'webm';
-
-            download.download =
-                `speaking-${Date.now()}.${extension}`;
-
-            preview.append(
-                el('h4', 'Recording preview'),
-                audio,
-                download
-            );
-
-            setStatus(
-                'Recording completed. Listen to or download the audio.',
-                'success'
-            );
-        }
-
-        const start = button(
-            'Start microphone recording',
-            async () => {
-                if (!consent.checked || busy || done[1]) {
-                    return;
-                }
-
-                if (
-                    recording &&
-                    !confirm('Replace the existing recording?')
-                ) {
-                    return;
-                }
-
-                busy = true;
-                refreshControls();
-
-                setStatus('Requesting microphone permission...');
-
-                let localStream;
-
-                try {
-                    localStream =
-                        await navigator.mediaDevices.getUserMedia({
-                            audio: true
-                        });
-
-                    if (
-                        current !== 1 ||
-                        done[1] ||
-                        !panel.isConnected
-                    ) {
-                        localStream.getTracks().forEach(
-                            t => t.stop()
-                        );
-                        return;
-                    }
-
-                    const formats = [
-                        'audio/webm;codecs=opus',
-                        'audio/ogg;codecs=opus',
-                        'audio/mp4',
-                        'audio/webm',
-                        'audio/ogg'
-                    ];
-
-                    const mimeType = formats.find(
-                        type => MediaRecorder.isTypeSupported(type)
-                    );
-
-                    const localRecorder = mimeType
-                        ? new MediaRecorder(localStream, { mimeType })
-                        : new MediaRecorder(localStream);
-
-                    const localChunks = [];
-
-                    recorder = localRecorder;
-                    stream = localStream;
-
-                    localRecorder.ondataavailable = event => {
-                        if (event.data.size > 0) {
-                            localChunks.push(event.data);
-                        }
-                    };
-
-                    localRecorder.onstop = () => {
-                        localStream.getTracks().forEach(
-                            track => track.stop()
-                        );
-
-                        const result = new Blob(localChunks, {
-                            type: localRecorder.mimeType ||
-                                localChunks[0]?.type ||
-                                'audio/webm'
-                        });
-
-                        if (result.size > 0) {
-                            recording = result;
-                        }
-
-                        recorder = null;
-                        stream = null;
-                        recordingPending = false;
-                        busy = false;
-
-                        if (current === 1 && done[1]) {
-                            open(1);
-                        } else if (
-                            current === 1 &&
-                            panel.isConnected
-                        ) {
-                            if (result.size > 0) {
-                                showRecording();
-                            } else {
-                                setStatus(
-                                    'No audio was captured. Please try again.',
-                                    'error'
-                                );
-                            }
-
-                            refreshControls();
-                        }
-                    };
-
-                    localRecorder.onerror = () => {
-                        setStatus(
-                            'Recording failed. Check your microphone.',
-                            'error'
-                        );
-
-                        if (localRecorder.state !== 'inactive') {
-                            localRecorder.stop();
-                        } else {
-                            localStream.getTracks().forEach(
-                                t => t.stop()
-                            );
-                            recordingPending = false;
-                            recorder = null;
-                            stream = null;
-                            busy = false;
-                            refreshControls();
-                        }
-                    };
-
-                    localRecorder.start(1000);
-                    recordingPending = true;
-
-                    preview.replaceChildren();
-
-                    setStatus(
-                        'Recording in progress — microphone active.',
-                        'recording'
-                    );
-
-                } catch (error) {
-                    localStream?.getTracks().forEach(
-                        track => track.stop()
-                    );
-
-                    recorder = null;
-                    stream = null;
-                    recordingPending = false;
-
-                    const messages = {
-                        NotAllowedError:
-                            'Microphone permission denied. Allow microphone access in your browser and macOS settings.',
-                        NotFoundError:
-                            'No microphone was detected.',
-                        NotReadableError:
-                            'Microphone unavailable or in use by another application.',
-                        SecurityError:
-                            'Microphone access is blocked by browser security settings.'
-                    };
-
-                    setStatus(
-                        messages[error.name] ||
-                        'Microphone error: ' + error.message,
-                        'error'
-                    );
-
-                } finally {
-                    busy = false;
-                    refreshControls();
-                }
-            },
-            controls
-        );
-
-        const stop = button(
-            'Stop recording',
-            () => {
-                if (recorder?.state === 'recording') {
-                    busy = true;
-                    setStatus('Finalizing audio recording...');
-                    recorder.stop();
-                    refreshControls();
-                }
-            },
-            controls
-        );
-
-        consent.onchange = () => {
-            if (!consent.checked) {
-                recording = null;
-
-                if (recordingUrl) {
-                    URL.revokeObjectURL(recordingUrl);
-                    recordingUrl = null;
-                }
-
-                preview.replaceChildren();
-
-                setStatus(
-                    'Recording consent withdrawn. Local recording removed.'
-                );
-            } else {
-                setStatus(
-                    'Ready. Click Start microphone recording.'
-                );
-            }
-
-            refreshControls();
-        };
-
-        if (!supported) {
-            setStatus(
-                'Audio recording is unavailable in this browser. Use a compatible browser with microphone access.',
-                'error'
-            );
-        }
-
-        m.append(panel);
-
-        if (recording) {
-            showRecording();
-        }
-
-        refreshControls();
-
-    // =================================================
-    // WRITING MODULE
-    // =================================================
-
     } else {
 
         writing.forEach((p, j) => {
@@ -860,17 +479,8 @@ function finish(i) {
 
     done[i] = true;
 
-    if (i === 1 && recordingPending) {
-        $('status').textContent = 'Finalizing speaking recording...';
 
-        if (recorder?.state === 'recording') {
-            recorder.stop();
-        }
-
-        return;
-    }
-
-    if (i === 0 || i === 2) {
+    if (i === 0 || i === 1) {
 
         scores[i] = (
             i === 0 ? listening : reading
@@ -889,7 +499,7 @@ function finish(i) {
 
     $('status').textContent = 'Submitted';
 
-    if (i === 0 || i === 2) {
+    if (i === 0 || i === 1) {
         open(i + 1);
     } else {
         open(i);
@@ -902,21 +512,9 @@ function finish(i) {
 // ASSESSOR MARKING RUBRICS
 // =====================================================
 
-const criteriaS = [
-    'Fluency and coherence',
-    'Vocabulary',
-    'Grammar',
-    'Pronunciation and intelligibility',
-    'Interaction'
-];
 
-const criteriaW = [
-    'Task achievement',
-    'Organisation',
-    'Vocabulary',
-    'Grammar',
-    'Register'
-];
+
+
 
 // =====================================================
 // SPEAKING AND WRITING ASSESSOR MARKING
@@ -926,36 +524,45 @@ const criteriaW = [
 // AUTOMATED PLACEMENT ENGINE 2.0
 
 const automatedResults = {};
-let gradingInProgress = false;
 
-async function mark(i) {
+
+
+function mark(i) {
 
     const m = $('marking');
 
     m.hidden = false;
 
     m.replaceChildren(
-        el('h2', 'Automated evaluation — ' + names[i]),
-        el(
-            'p',
-            'Provisional diagnostic scoring using automated language indicators.'
-        )
+        el('h2', 'Automated Writing Evaluation')
     );
 
-    function displayResult(result) {
+    try {
 
-        scores[i] = result.score;
-
-        automatedResults[i] = result;
-
-        m.replaceChildren(
-            el('h2', names[i] + ' — Evaluation completed'),
-            el('p', 'Provisional automated score: ' + result.score + '/25')
+        const result = BSRAutoGrader.gradeWriting(
+            answers[2]
         );
 
-        function displayCriteria(criteria) {
+        scores[2] = result.score;
+        automatedResults[2] = result;
 
-            criteria.forEach(c => {
+        m.append(
+            el(
+                'p',
+                `Provisional Writing score: ${result.score}/25`
+            )
+        );
+
+        result.tasks.forEach((task, index) => {
+
+            m.append(
+                el(
+                    'h3',
+                    `Writing Task ${index + 1} — ${task.words} words`
+                )
+            );
+
+            task.criteria.forEach(c => {
 
                 m.append(
                     el('p', `${c.name}: ${c.score}/${c.max}`)
@@ -965,182 +572,40 @@ async function mark(i) {
                 const fill = el('i');
 
                 bar.className = 'bar';
-
                 fill.style.width =
                     (c.score / c.max * 100) + '%';
 
                 bar.append(fill);
                 m.append(bar);
             });
-        }
+        });
 
-        if (i === 1) {
-
-            displayCriteria(result.criteria);
-
-            m.append(
-                el('h3', 'Speech transcript'),
-                el('p', result.transcript || '(No speech detected)'),
-                el(
-                    'p',
-                    'Speaking indicators do not independently measure pronunciation, grammar accuracy or interaction.'
-                )
-            );
-
-            if (recording) {
-
-                const audio = el('audio');
-
-                audio.controls = true;
-
-                if (!recordingUrl) {
-                    recordingUrl = URL.createObjectURL(recording);
-                }
-
-                audio.src = recordingUrl;
-                m.append(audio);
-            }
-
-        } else {
-
-            result.tasks.forEach((task, index) => {
-
-                m.append(
-                    el(
-                        'h3',
-                        `Writing task ${index + 1} — ${task.words} words`
-                    )
-                );
-
-                displayCriteria(task.criteria);
-            });
-        }
+        m.append(
+            el(
+                'p',
+                'Speaking will be assessed separately through a one-to-one interview.'
+            )
+        );
 
         update();
 
         button(
-            i === 1
-                ? 'Continue to Reading'
-                : 'View final assessment report',
-
-            () => {
-
-                if (i === 1) {
-
-                    open(2);
-
-                    window.scrollTo({
-                        top: 0,
-                        behavior: 'smooth'
-                    });
-
-                } else {
-
-                    $('reportButton').click();
-                }
-            },
-
+            'View online assessment report',
+            () => $('reportButton').click(),
             m
         );
-    }
-
-    if (automatedResults[i]) {
-
-        displayResult(automatedResults[i]);
-        return;
-    }
-
-    if (gradingInProgress) {
-        return;
-    }
-
-    const progress = el(
-        'p',
-        'Preparing automated evaluation...'
-    );
-
-    progress.className = 'recording-status';
-    progress.setAttribute('role', 'status');
-
-    m.append(progress);
-
-    gradingInProgress = true;
-
-    try {
-
-        if (!window.BSRAutoGrader) {
-            throw new Error('Automated grading engine failed to load.');
-        }
-
-        if (i === 1) {
-
-            if (!recording || !recording.size) {
-                throw new Error('No speaking recording was captured.');
-            }
-
-            const speech = await BSRAutoGrader.transcribe(
-                recording,
-                message => {
-                    progress.textContent = message;
-                }
-            );
-
-            if (!speech.transcript.trim()) {
-                throw new Error('No intelligible speech was transcribed.');
-            }
-
-            const result = BSRAutoGrader.gradeSpeaking(
-                speech.transcript,
-                speech.duration
-            );
-
-            displayResult(result);
-
-        } else {
-
-            const result = BSRAutoGrader.gradeWriting(
-                answers[3]
-            );
-
-            displayResult(result);
-        }
 
     } catch (error) {
 
-        progress.textContent =
-            'Evaluation incomplete: ' + error.message;
-
-        progress.dataset.state = 'error';
-
-        button(
-            'Retry automated evaluation',
-            () => mark(i),
-            m
+        m.append(
+            el('p', 'Evaluation error: ' + error.message)
         );
 
-        if (i === 1) {
-
-            button(
-                'Return to Speaking and record again',
-                () => {
-
-                    done[1] = false;
-                    scores[1] = null;
-
-                    delete automatedResults[1];
-
-                    deadlines[1] = 0;
-
-                    open(1);
-                },
-                m
-            );
-        }
-
-    } finally {
-
-        gradingInProgress = false;
-        update();
+        button(
+            'Retry Writing evaluation',
+            () => mark(2),
+            m
+        );
     }
 }
 
@@ -1150,7 +615,7 @@ async function mark(i) {
 
 $('reportButton').onclick = () => {
 
-    // All four modules must be marked
+    // All three online modules must be marked
 
     if (
         !scores.every(x => x !== null)
@@ -1171,12 +636,12 @@ $('reportButton').onclick = () => {
 
         el(
             'h1',
-            'English Proficiency Report'
+            'Online English Assessment Report'
         ),
 
         el(
             'p',
-            'BSR Petroleum English ESP · Automated placement 2.0'
+            'BSR Petroleum English ESP · Online assessment 2.1'
         )
     );
 
@@ -1215,38 +680,6 @@ $('reportButton').onclick = () => {
         0
     );
 
-    // Provisional CEFR levels
-
-    const levels = [
-        'Pre-A1',
-        'A1',
-        'A2',
-        'B1',
-        'B2',
-        'C1'
-    ];
-
-    // Recommended training pathways
-
-    const courses = [
-        'General English Foundation',
-        'General English for Employees',
-        'Pre-ESP Workplace English',
-        'Petroleum English ESP – Standard',
-        'Petroleum English ESP – Advanced',
-        'Advanced Professional Communication'
-    ];
-
-    const k = [
-        20,
-        35,
-        50,
-        65,
-        80
-    ].filter(
-        x => total >= x
-    ).length;
-
     // Individual skill scores and progress bars
 
     names.forEach((n, i) => {
@@ -1272,38 +705,47 @@ $('reportButton').onclick = () => {
         r.append(b);
     });
 
-    // Overall results
 
     r.append(
 
         el(
             'h2',
-            `Overall: ${total}/100 · ${levels[k]} (provisional)`
+            `Online assessment score: ${total}/75`
         ),
 
         el(
             'p',
-            'Recommended pathway: ' + courses[k]
+            `Online percentage: ${(total / 75 * 100).toFixed(1)}%`
+        ),
+
+        el(
+            'h3',
+            'Separate Speaking Assessment'
         ),
 
         el(
             'p',
-            total >= 50 &&
-            Math.min(...scores) < 12
-
-                ? 'Diagnostic warning: at least one skill is below 12/25.'
-
-                : 'Automated provisional placement recommendation.'
+            'Speaking: Pending one-to-one interview /25'
         ),
 
         el(
             'p',
-            'Internal diagnostic only. Speaking and Writing scores use unvalidated automated indicators. CEFR thresholds are unvalidated. This report is not a proficiency certificate.'
+            'Combined assessment score: Pending /100'
         ),
 
         el(
             'p',
-            'Generated by BSR Automated Placement Engine 2.0'
+            'Final placement will be determined after the Speaking interview.'
+        ),
+
+        el(
+            'p',
+            'Writing scores use unvalidated automated indicators. Internal diagnostic only; not a proficiency certificate.'
+        ),
+
+        el(
+            'p',
+            'Generated by BSR Placement Engine 2.1'
         )
     );
 
