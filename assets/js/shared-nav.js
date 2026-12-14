@@ -23,7 +23,7 @@
   const root = document.createElement("div");
 
   root.id = "iec-shared-nav";
-  root.setAttribute("data-iec-navigation", "v6");
+  root.setAttribute("data-iec-navigation", "v7");
 
   root.style.cssText = `
     position:sticky;
@@ -499,27 +499,7 @@
 
         <div class="section-label">YOUR WORKSPACE</div>
 
-        <a class="navlink"
-           href="/bsr-english-assessment/login.html"
-           data-route="bsr">
-          <span class="ico">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                 width="20" height="20"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.8"
-                 stroke-linecap="round"
-                 stroke-linejoin="round"
-                 aria-hidden="true">
-              <rect x="5" y="3" width="14" height="18" rx="2"/>
-              <path d="m9 12 2 2 4-4"/>
-              <path d="M9 7h6"/>
-              <path d="M9 17h6"/>
-            </svg>
-          </span>
-          BSR English Proficiency Assessment
-        </a>
+        
 
 
 
@@ -549,6 +529,28 @@
            data-route="english">
           <span class="ico">A+</span>
           English proficiency pathway
+        </a>
+
+        <a class="navlink"
+           href="/bsr-english-assessment/login.html"
+           data-route="bsr">
+          <span class="ico">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="20" height="20"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+              <rect x="5" y="3" width="14" height="18" rx="2"/>
+              <path d="m9 12 2 2 4-4"/>
+              <path d="M9 7h6"/>
+              <path d="M9 17h6"/>
+            </svg>
+          </span>
+          BSR English Proficiency Assessment
         </a>
 
         <a class="navlink"
