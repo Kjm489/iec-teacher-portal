@@ -828,14 +828,7 @@ function open(i) {
         'Submit module',
 
         () => {
-
-            if (
-                confirm(
-                    'Submit this module? Responses will be locked.'
-                )
-            ) {
-                finish(i);
-            }
+            finish(i);
         },
 
         m
@@ -889,7 +882,13 @@ function finish(i) {
 
     $('status').textContent = 'Submitted';
 
-    open(i);
+    if (i === 0 || i === 2) {
+        open(i + 1);
+    } else {
+        open(i);
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // =====================================================
@@ -1071,6 +1070,28 @@ function mark(i) {
             mark(i);
 
             update();
+
+            if (i === 1) {
+                button(
+                    'Continue to Reading',
+                    () => {
+                        open(2);
+                        window.scrollTo({
+                            top: 0,
+                            behavior: 'smooth'
+                        });
+                    },
+                    m
+                );
+            }
+
+            if (i === 3) {
+                button(
+                    'View final assessment report',
+                    () => $('reportButton').click(),
+                    m
+                );
+            }
         },
 
         m
