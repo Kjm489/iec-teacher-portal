@@ -215,7 +215,9 @@ function update() {
 
         b.classList.toggle('active', i === current);
 
-        b.disabled = i > 0 && !done[i - 1];
+        b.disabled =
+            gradingInProgress ||
+            (i > 0 && scores[i - 1] === null);
     });
 
     $('reportButton').disabled =
@@ -253,6 +255,11 @@ $('start').onclick = () => {
 // =====================================================
 
 function open(i) {
+
+    if (gradingInProgress) {
+        return;
+    }
+
 
     if (recordingPending) {
         alert('Stop the recording and wait for audio processing.');
@@ -430,7 +437,7 @@ function open(i) {
         m.append(
             el(
                 'p',
-                'Assessor-led interview. Recording is optional and requires candidate consent.'
+                'Record your spoken responses to all four prompts. Recording requires consent and is necessary for automated speaking evaluation.'
             )
         );
 
@@ -765,7 +772,7 @@ function open(i) {
 
         if (!supported) {
             setStatus(
-                'Audio recording is unavailable in this browser. Live assessor marking remains available.',
+                'Audio recording is unavailable in this browser. Use a compatible browser with microphone access.',
                 'error'
             );
         }
@@ -915,187 +922,226 @@ const criteriaW = [
 // SPEAKING AND WRITING ASSESSOR MARKING
 // =====================================================
 
-function mark(i) {
+
+// AUTOMATED PLACEMENT ENGINE 2.0
+
+const automatedResults = {};
+let gradingInProgress = false;
+
+async function mark(i) {
 
     const m = $('marking');
 
     m.hidden = false;
 
     m.replaceChildren(
-
-        el(
-            'h2',
-            'Assessor marking — ' + names[i]
-        ),
-
+        el('h2', 'Automated evaluation — ' + names[i]),
         el(
             'p',
-            'Supervised assessor only. 0 = no assessable evidence; maximum = highly effective; intermediate scores reflect partial achievement.'
+            'Provisional diagnostic scoring using automated language indicators.'
         )
     );
 
-    // Speaking recording playback
+    function displayResult(result) {
 
-    if (i === 1 && recording) {
+        scores[i] = result.score;
 
-        const a = el('audio');
+        automatedResults[i] = result;
 
-        a.controls = true;
+        m.replaceChildren(
+            el('h2', names[i] + ' — Evaluation completed'),
+            el('p', 'Provisional automated score: ' + result.score + '/25')
+        );
 
-        if (!recordingUrl) {
-            recordingUrl = URL.createObjectURL(recording);
+        function displayCriteria(criteria) {
+
+            criteria.forEach(c => {
+
+                m.append(
+                    el('p', `${c.name}: ${c.score}/${c.max}`)
+                );
+
+                const bar = el('div');
+                const fill = el('i');
+
+                bar.className = 'bar';
+
+                fill.style.width =
+                    (c.score / c.max * 100) + '%';
+
+                bar.append(fill);
+                m.append(bar);
+            });
         }
 
-        a.src = recordingUrl;
-        a.preload = 'metadata';
+        if (i === 1) {
 
-        const download = el('a', 'Download speaking recording');
-        download.className = 'recording-download';
-        download.href = recordingUrl;
-
-        const extension =
-            recording.type.includes('ogg') ? 'ogg' :
-            recording.type.includes('mp4') ? 'm4a' :
-            'webm';
-
-        download.download = `speaking-${Date.now()}.${extension}`;
-
-        m.append(
-            el('h3', 'Candidate speaking recording'),
-            a,
-            download
-        );
-    }
-
-    // Display candidate writing responses
-
-    if (i === 3) {
-
-        writing.forEach((p, j) => {
+            displayCriteria(result.criteria);
 
             m.append(
-
-                el(
-                    'h3',
-                    `Task ${j + 1}`
-                ),
-
+                el('h3', 'Speech transcript'),
+                el('p', result.transcript || '(No speech detected)'),
                 el(
                     'p',
-                    answers[i][j] || '(No response)'
+                    'Speaking indicators do not independently measure pronunciation, grammar accuracy or interaction.'
                 )
             );
-        });
+
+            if (recording) {
+
+                const audio = el('audio');
+
+                audio.controls = true;
+
+                if (!recordingUrl) {
+                    recordingUrl = URL.createObjectURL(recording);
+                }
+
+                audio.src = recordingUrl;
+                m.append(audio);
+            }
+
+        } else {
+
+            result.tasks.forEach((task, index) => {
+
+                m.append(
+                    el(
+                        'h3',
+                        `Writing task ${index + 1} — ${task.words} words`
+                    )
+                );
+
+                displayCriteria(task.criteria);
+            });
+        }
+
+        update();
+
+        button(
+            i === 1
+                ? 'Continue to Reading'
+                : 'View final assessment report',
+
+            () => {
+
+                if (i === 1) {
+
+                    open(2);
+
+                    window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                    });
+
+                } else {
+
+                    $('reportButton').click();
+                }
+            },
+
+            m
+        );
     }
 
-    // Display confirmed marks
+    if (automatedResults[i]) {
 
-    if (scores[i] !== null) {
-
-        m.append(
-            el(
-                'p',
-                `Recorded score: ${scores[i]}/25`
-            )
-        );
-
+        displayResult(automatedResults[i]);
         return;
     }
 
-    const fields = [];
+    if (gradingInProgress) {
+        return;
+    }
 
-    (i === 1 ? [5] : [2, 3]).forEach(
-        (max, j) => {
-
-            if (i === 3) {
-
-                m.append(
-                    el('h3', `Task ${j + 1}`)
-                );
-            }
-
-            (
-                i === 1
-                    ? criteriaS
-                    : criteriaW
-            ).forEach(c => {
-
-                const l = el(
-                    'label',
-                    `${c} (0–${max})`
-                );
-
-                const a = el('input');
-
-                a.type = 'number';
-
-                a.min = 0;
-
-                a.max = max;
-
-                a.step = 1;
-
-                a.required = true;
-
-                l.append(a);
-
-                m.append(l);
-
-                fields.push(a);
-            });
-        }
+    const progress = el(
+        'p',
+        'Preparing automated evaluation...'
     );
 
-    button(
+    progress.className = 'recording-status';
+    progress.setAttribute('role', 'status');
 
-        'Confirm assessor score',
+    m.append(progress);
 
-        () => {
+    gradingInProgress = true;
 
-            if (
-                fields.some(
-                    a => !a.value || !a.checkValidity()
-                )
-            ) {
-                return alert(
-                    'Enter valid marks for every criterion.'
-                );
+    try {
+
+        if (!window.BSRAutoGrader) {
+            throw new Error('Automated grading engine failed to load.');
+        }
+
+        if (i === 1) {
+
+            if (!recording || !recording.size) {
+                throw new Error('No speaking recording was captured.');
             }
 
-            scores[i] = fields.reduce(
-                (s, a) => s + Number(a.value),
-                0
+            const speech = await BSRAutoGrader.transcribe(
+                recording,
+                message => {
+                    progress.textContent = message;
+                }
             );
 
-            mark(i);
-
-            update();
-
-            if (i === 1) {
-                button(
-                    'Continue to Reading',
-                    () => {
-                        open(2);
-                        window.scrollTo({
-                            top: 0,
-                            behavior: 'smooth'
-                        });
-                    },
-                    m
-                );
+            if (!speech.transcript.trim()) {
+                throw new Error('No intelligible speech was transcribed.');
             }
 
-            if (i === 3) {
-                button(
-                    'View final assessment report',
-                    () => $('reportButton').click(),
-                    m
-                );
-            }
-        },
+            const result = BSRAutoGrader.gradeSpeaking(
+                speech.transcript,
+                speech.duration
+            );
 
-        m
-    );
+            displayResult(result);
+
+        } else {
+
+            const result = BSRAutoGrader.gradeWriting(
+                answers[3]
+            );
+
+            displayResult(result);
+        }
+
+    } catch (error) {
+
+        progress.textContent =
+            'Evaluation incomplete: ' + error.message;
+
+        progress.dataset.state = 'error';
+
+        button(
+            'Retry automated evaluation',
+            () => mark(i),
+            m
+        );
+
+        if (i === 1) {
+
+            button(
+                'Return to Speaking and record again',
+                () => {
+
+                    done[1] = false;
+                    scores[1] = null;
+
+                    delete automatedResults[1];
+
+                    deadlines[1] = 0;
+
+                    open(1);
+                },
+                m
+            );
+        }
+
+    } finally {
+
+        gradingInProgress = false;
+        update();
+    }
 }
 
 // =====================================================
@@ -1130,7 +1176,7 @@ $('reportButton').onclick = () => {
 
         el(
             'p',
-            'BSR Petroleum English ESP · Supervised pilot'
+            'BSR Petroleum English ESP · Automated placement 2.0'
         )
     );
 
@@ -1245,19 +1291,19 @@ $('reportButton').onclick = () => {
             total >= 50 &&
             Math.min(...scores) < 12
 
-                ? 'Assessor review required: at least one skill is below 12/25.'
+                ? 'Diagnostic warning: at least one skill is below 12/25.'
 
-                : 'Placement subject to assessor approval.'
+                : 'Automated provisional placement recommendation.'
         ),
 
         el(
             'p',
-            'Internal diagnostic only. CEFR thresholds are unvalidated; this report is not a proficiency certificate.'
+            'Internal diagnostic only. Speaking and Writing scores use unvalidated automated indicators. CEFR thresholds are unvalidated. This report is not a proficiency certificate.'
         ),
 
         el(
             'p',
-            'Assessor signature: __________________________'
+            'Generated by BSR Automated Placement Engine 2.0'
         )
     );
 
