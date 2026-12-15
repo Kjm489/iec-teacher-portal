@@ -499,7 +499,7 @@
 
         <div class="section-label">YOUR WORKSPACE</div>
 
-        
+
 
 
 
@@ -507,28 +507,28 @@
            href="/index.html"
            data-route="home">
           <span class="ico">⌂</span>
-          Portal home
+          Portal Home
         </a>
 
         <a class="navlink"
            href="/portal.html"
            data-route="oic">
           <span class="ico">▤</span>
-          OIC ESL lesson library
+          OIC ESL Lesson Library
         </a>
 
         <a class="navlink"
            href="/courses/index.html"
            data-route="courses">
           <span class="ico">◈</span>
-          IEC professional courses
+          IEC Professional Courses
         </a>
 
         <a class="navlink"
            href="/iec-english-pathway-v4.html"
            data-route="english">
           <span class="ico">A+</span>
-          English proficiency pathway
+          English Proficiency Pathway
         </a>
 
         <a class="navlink"
@@ -573,7 +573,7 @@
                 aria-controls="training-links">
 
           <span class="ico">✦</span>
-          Teacher development
+          Teacher Development
           <span class="arrow">⌄</span>
 
         </button>
@@ -581,15 +581,15 @@
         <div class="sub" id="training-links">
 
           <a href="/index.html#development">
-            External training providers
+            External Training Providers
           </a>
 
           <a href="/courses/index.html">
-            IEC professional development pathways
+            IEC Professional Development Pathways
           </a>
 
           <a href="/iec-english-pathway-v4.html">
-            A2–C1 and DET development
+            A2–C1 And DET Development
           </a>
 
         </div>
@@ -601,7 +601,7 @@
                 aria-controls="resources-links">
 
           <span class="ico">▦</span>
-          Teaching resources
+          Teaching Resources
           <span class="arrow">⌄</span>
 
         </button>
@@ -609,15 +609,15 @@
         <div class="sub" id="resources-links">
 
           <a href="/index.html#open-resources">
-            Free and open resources
+            Free And Open Resources
           </a>
 
           <a href="/index.html#games">
-            Games and PowerPoint
+            Games And PowerPoint
           </a>
 
           <a href="/portal.html">
-            OIC lesson plans
+            OIC Lesson Plans
           </a>
 
         </div>
@@ -644,7 +644,7 @@
 
         © 2026 Dr. Kevin J. Moore.<br><br>
 
-        <a href="/index.html">Return to homepage</a>
+        <a href="/index.html">Return To Homepage</a>
 
       </div>
 
